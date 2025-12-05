@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Login Súper Básico - Primer Semestre</title>
+    <style>
+        body {
+            font-family: Arial;
+            margin: 40px auto;
+            max-width: 350px;
+            background: #f0f0f0;
+        }
+
+        input,
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            background: #0066cc;
+            color: white;
+            border: none;
+        }
+
+        button:hover {
+            background: #0050a0;
+        }
+
+        .msg {
+            padding: 12px;
+            margin: 10px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .error {
+            background: #ffcccc;
+            color: red;
+        }
+
+        .ok {
+            background: #ccffcc;
+            color: green;
+        }
+
+        .seccion {
+            display: none;
+        }
+
+        a {
+            color: #0066cc;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- LOGIN -->
+    <div id="login" style="display: block;">
+        <h2>Iniciar Sesión</h2>
+        <input type="text" id="lemail" placeholder="Correo (ej: juan@gmail.com)">
+        <input type="password" id="lpass" placeholder="Contraseña">
+        <label><input type="checkbox" onclick="verPass('lpass', this.checked)"> Mostrar contraseña</label>
+        <button onclick="hacerLogin()">Entrar</button>
+        <div id="lmsg" class="msg"></div>
+        <p style="text-align:center">
+            <a href="#" onclick="mostrar('registro')">Crear cuenta</a> •
+            <a href="#" onclick="mostrar('recuperar')">¿Olvidaste la contraseña?</a>
+        </p>
+    </div>
+
+    <!-- REGISTRO -->
+    <div id="registro" class="seccion">
+        <h2>Crear Cuenta</h2>
+        <input type="text" id="remail" placeholder="Correo">
+        <input type="password" id="rpass" placeholder="Contraseña (mín. 6 letras)">
+        <input type="password" id="rpass2" placeholder="Repetir contraseña">
+        <label><input type="checkbox" onclick="verPass('rpass', this.checked); verPass('rpass2', this.checked)"> Mostrar
+            contraseña</label>
+        <button onclick="hacerRegistro()">Registrarse</button>
+        <div id="rmsg" class="msg"></div>
+        <p style="text-align:center"><a href="#" onclick="mostrar('login')">← Volver</a></p>
+    </div>
+
+    <!-- RECUPERAR -->
+    <div id="recuperar" class="seccion">
+        <h2>Recuperar Contraseña</h2>
+        <input type="text" id="femail" placeholder="Tu correo">
+        <input type="password" id="npass1" placeholder="Nueva contraseña">
+        <input type="password" id="npass2" placeholder="Repetir nueva contraseña">
+        <label><input type="checkbox" onclick="verPass('npass1', this.checked); verPass('npass2', this.checked)">
+            Mostrar contraseña</label>
+        <button onclick="hacerRecuperar()">Cambiar contraseña</button>
+        <div id="fmsg" class="msg"></div>
+        <p style="text-align:center"><a href="#" onclick="mostrar('login')">← Volver</a></p>
+    </div>
+
+    <!-- PANEL -->
+    <div id="panel" class="seccion">
+        <h2>¡Bienvenido!</h2>
+        <p id="usuario"></p>
+        <button onclick="cerrarSesion()">Cerrar Sesión</button>
+    </div>
+
+    <script>
+        // Cambiar de sección
+        function mostrar(id) {
+            document.getElementById('login').style.display = 'none';
+            document.getElementById('registro').style.display = 'none';
+            document.getElementById('recuperar').style.display = 'none';
+            document.getElementById('panel').style.display = 'none';
+
+            document.getElementById(id).style.display = 'block';
+        }
+
+        // Mostrar/ocultar contraseña
+        function verPass(id, mostrar) {
+            if (mostrar) {
+                document.getElementById(id).type = "text";
+            } else {
+                document.getElementById(id).type = "password";
+            }
+        }
+
+        // Si ya estaba logueado antes
+        if (localStorage.getItem("usuarioLogueado") != null) {
+            document.getElementById("usuario").innerHTML = "Hola de nuevo: " + localStorage.getItem("usuarioLogueado");
+            mostrar('panel');
+        }
+
+        // REGISTRO
+        function hacerRegistro() {
+            var email = document.getElementById("remail").value;
+            var pass1 = document.getElementById("rpass").value;
+            var pass2 = document.getElementById("rpass2").value;
+            var msg = document.getElementById("rmsg");
+
+            if (email == "" || !email.includes("@") || !email.includes(".")) {
+                msg.className = "msg error";
+                msg.innerHTML = "Pon un correo válido";
+                return;
+            }
+            if (pass1.length < 6) {
+                msg.className = "msg error";
+                msg.innerHTML = "Contraseña muy corta (mínimo 6)";
+                return;
+            }
+            if (pass1 != pass2) {
+                msg.className = "msg error";
+                msg.innerHTML = "Las contraseñas no son iguales";
+                return;
+            }
+            if (localStorage.getItem(email + "_pass") != null) {
+                msg.className = "msg error";
+                msg.innerHTML = "Ese correo ya está registrado";
+                return;
+            }
+
+            // Guardar usuario
+            localStorage.setItem(email + "_pass", pass1);
+            localStorage.setItem(email + "_intentos", "0");
+
+            msg.className = "msg ok";
+            msg.innerHTML = "¡Cuenta creada!";
+            setTimeout(function () { mostrar('login'); }, 1200);
+        }
+
+        // LOGIN 
+        function hacerLogin() {
+            var email = document.getElementById("lemail").value;
+            var pass = document.getElementById("lpass").value;
+            var msg = document.getElementById("lmsg");
+
+            var passGuardada = localStorage.getItem(email + "_pass");
+            if (passGuardada == null) {
+                msg.className = "msg error";
+                msg.innerHTML = "Correo o contraseña incorrectos";
+                return;
+            }
+
+            // Comprobar si está bloqueado
+            var bloqueo = localStorage.getItem(email + "_bloqueo");
+            if (bloqueo != null && bloqueo > Date.now()) {
+                var minutos = Math.round((bloqueo - Date.now()) / 60000);
+                msg.className = "msg error";
+                msg.innerHTML = "Bloqueado. Espera " + minutos + " minutos";
+                return;
+            }
+
+            // Si la contraseña es incorrecta
+            if (pass != passGuardada) {
+                var intentos = parseInt(localStorage.getItem(email + "_intentos") || "0") + 1;
+                localStorage.setItem(email + "_intentos", intentos);
+
+                if (intentos >= 3) {
+                    localStorage.setItem(email + "_bloqueo", Date.now() + 5 * 60 * 1000); // 5 minutos
+                    msg.innerHTML = "¡Bloqueado 5 minutos por muchos intentos!";
+                } else {
+                    msg.innerHTML = "Contraseña incorrecta (" + intentos + "/3)";
+                }
+                msg.className = "msg error";
+                return;
+            }
+
+            //Login correcto
+            localStorage.setItem("usuarioLogueado", email);
+            localStorage.setItem(email + "_intentos", "0");
+            localStorage.removeItem(email + "_bloqueo");
+            document.getElementById("usuario").innerHTML = "Hola: " + email;
+            mostrar('panel');
+        }
+
+        //RECUPERAR 
+        function hacerRecuperar() {
+            var email = document.getElementById("femail").value;
+            var pass1 = document.getElementById("npass1").value;
+            var pass2 = document.getElementById("npass2").value;
+            var msg = document.getElementById("fmsg");
+
+            if (email == "" || !email.includes("@") || !email.includes(".")) {
+                msg.className = "msg error";
+                msg.innerHTML = "Correo inválido";
+                return;
+            }
+            if (pass1.length < 6) {
+                msg.className = "msg error";
+                msg.innerHTML = "Contraseña muy corta";
+                return;
+            }
+            if (pass1 != pass2) {
+                msg.className = "msg error";
+                msg.innerHTML = "Las contraseñas no son iguales";
+                return;
+            }
+            if (localStorage.getItem(email + "_pass") == null) {
+                msg.className = "msg error";
+                msg.innerHTML = "Ese correo no está registrado";
+                return;
+            }
+
+            //Cambiar contraseña
+            localStorage.setItem(email + "_pass", pass1);
+            localStorage.setItem(email + "_intentos", "0");
+            localStorage.removeItem(email + "_bloqueo");
+
+            msg.className = "msg ok";
+            msg.innerHTML = "¡Contraseña cambiada!";
+            setTimeout(function () { mostrar('login'); }, 1500);
+        }
+
+        //CERRAR SESIÓN
+        function cerrarSesion() {
+            localStorage.removeItem("usuarioLogueado");
+            mostrar('login');
+        }
+    </script>
+</body>
+
+</html>
